@@ -1,76 +1,74 @@
-create database asistencia;
-use asistencia;
-CREATE TABLE roles(
-id_rol int primary key,
-nom_rol varchar(20) not null
-);
-create table usuarios(
-id_usuario int primary key auto_increment,
-nombre varchar(50) not null,
-apellido varchar(50) not null,
-email varchar(100)not null,
-password varchar(255) not null,
-id_rol int not null,
-activo boolean default TRUE,
-foreign key (id_rol) references roles(id_rol)
+-- 1. Tablas Maestras (Independientes)
+CREATE TABLE roles (
+    id_rol INT PRIMARY KEY AUTO_INCREMENT,
+    nom_rol VARCHAR(100) NOT NULL
 );
 
-create table carreras(
-id_carrera int primary key auto_increment,
-nom_carrera varchar(100) not null,
-id_jefe_carrera int null,
-foreign key (id_jefe_carrera) references usuarios(id_usuario)
+CREATE TABLE carreras (
+    id_carrera INT PRIMARY KEY AUTO_INCREMENT,
+    nom_carrera VARCHAR(100) NOT NULL,
+    id_jefe_carrera INT
 );
 
-create table docente(
-id_docente int primary key,
-id_usuario int unique not null,
-id_carrera int not null,
-foreign key (id_usuario) references usuarios(id_usuario),
-foreign key (id_carrera) references carreras(id_carrera)
+CREATE TABLE alumnos (
+    id_alumno INT PRIMARY KEY AUTO_INCREMENT,
+    dni VARCHAR(15) UNIQUE,
+    nombre VARCHAR(50),
+    apellido VARCHAR(50),
+    id_carrera INT,
+    FOREIGN KEY (id_carrera) REFERENCES carreras(id_carrera)
 );
 
-create table alumnos(
-id_alumno int primary key auto_increment,
-dni varchar(8) unique not null,
-nombre varchar(50) not null,
-apellido varchar(50) not null,
-id_carrera int not null,
-foreign key (id_carrera) references carreras(id_carrera)
+-- 2. Gestión de Usuarios y Personal
+CREATE TABLE usuarios (
+    id_usuario INT PRIMARY KEY AUTO_INCREMENT,
+    nombres VARCHAR(50),
+    apellidos VARCHAR(50),
+    email VARCHAR(100) UNIQUE,
+    password VARCHAR(255),
+    id_rol INT,
+    activo BOOLEAN DEFAULT TRUE,
+    FOREIGN KEY (id_rol) REFERENCES roles(id_rol)
 );
 
-create table materias(
-id_materia int primary key auto_increment,
-nom_materia varchar(100) not null,
-id_docente int not null,
-id_carrera int not null,
-foreign key (id_docente) references docente(id_docente),
-foreign key (id_carrera) references carreras(id_carrera)
+CREATE TABLE docente (
+    id_docente INT PRIMARY KEY AUTO_INCREMENT,
+    id_usuario INT,
+    id_carrera INT,
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario),
+    FOREIGN KEY (id_carrera) REFERENCES carreras(id_carrera)
 );
 
-create table inscripciones(
-id_inscripcion int primary key auto_increment,
-id_alumno int not null,
-id_materia int not null,
-ciclo varchar(7) not null, /*2026-I*/
-foreign key (id_alumno) references alumnos(id_alumno),
-foreign key (id_materia) references materias(id_materia)
+-- 3. Materias y Planificación
+CREATE TABLE materias (
+    id_materia INT PRIMARY KEY AUTO_INCREMENT,
+    nom_materia VARCHAR(100),
+    id_docente INT,
+    id_carrera INT,
+    FOREIGN KEY (id_docente) REFERENCES docente(id_docente),
+    FOREIGN KEY (id_carrera) REFERENCES carreras(id_carrera)
 );
 
-create table asistencias(
-id_asistencia int primary key auto_increment,
-id_inscripcion int not null,
-fecha date not null,
-tipo_asistencia enum('entrada', 'salida') not null,
-hora time not null,
-estado enum('presente', 'ausente' , 'tardanza') default 'presente',
-observacion text null,
-foreign key (id_inscripcion) references inscripciones(id_inscripcion),
-unique key unique_asistencia_dia_tipo(id_inscripcion, fecha, tipo_asistencia)
+-- 4. Inscripciones y Seguimiento (Aquí está TENDO)
+CREATE TABLE tendo (
+    id_inscripcion INT PRIMARY KEY AUTO_INCREMENT,
+    id_alumno INT,
+    id_materia INT,
+    ciclo VARCHAR(7),  -- Ej: '2026-IV'
+    semestre CHAR(1),  -- Ej: '1', '2' o '3'
+    FOREIGN KEY (id_alumno) REFERENCES alumnos(id_alumno),
+    FOREIGN KEY (id_materia) REFERENCES materias(id_materia),
+    CONSTRAINT chk_semestre CHECK (semestre IN ('1', '2', '3'))
 );
 
-INSERT INTO roles(id_rol, nom_rol)
-values
-(1, "admin"),
-(2, "je_car"), /*jefe de carrera*/
-(3, "docente");
+-- 5. Tabla de Asistencias
+CREATE TABLE asistencias (
+    id_asistencia INT PRIMARY KEY AUTO_INCREMENT,
+    id_inscripcion INT,
+    fecha DATE,
+    hora TIME,
+    tipo_asistencia ENUM('presente', 'falta', 'tardanza', 'justificado'),
+    estado BOOLEAN DEFAULT TRUE,
+    observacion TEXT,
+    FOREIGN KEY (id_inscripcion) REFERENCES tendo(id_inscripcion)
+);
